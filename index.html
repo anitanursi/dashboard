@@ -117,7 +117,7 @@ function habits(){
 const PAGES={
 Today(){const m=S.mood[day]||{};return `<div class="row">${btn('prev','‹')}<h2>${new Date(day+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</h2>${btn('next','›')}${btn('journal','Journal PDF')}${btn('backup','Backup')}</div><br>
 <div class="grid today"><div class="card"><h2>Daily schedule</h2>${schedule(day)}</div>
-<div class="card"><h2>To-do list</h2>${list(S.todo,'todo')}<br>${btn('newtodo','+ Add')}</div>
+<div class="card"><h2>To-do list</h2>${list(S.todo.filter(t=>t.d===day),'todo')}<br>${btn('newtodo','+ Add')}</div>
 <div class="stack"><div class="card"><h2>Mood</h2><div class="row">${['😄','🙂','😐','😔','😫'].map(e=>btn('mood',e,e,m.e===e)).join('')}</div><br><textarea data-a="note" style="width:100%" placeholder="Note about today">${esc(m.n)}</textarea>
 ${Object.keys(S.mood).sort().reverse().slice(0,7).map(k=>`<div class="item"><small>${k}</small>${S.mood[k].e||''}<span><small>${esc(S.mood[k].n)}</small></span></div>`).join('')}</div><div class="card grow"><h2>Tracker</h2>${habits()}<br>${btn('newhabit','+ Tracker')}</div></div></div>`},
 Task(){const cats=['All','Open','Done',...new Set(S.task.map(t=>t.cat))];
@@ -156,7 +156,7 @@ const A={
  prev:()=>move(-1),next:()=>move(1),
  newev:i=>{const t=ask('Activity at '+hr(+i));if(t)S.ev.push({id:uid(),d:day,h:+i,t,len:+ask('Duration (hours)','1')||1})},
  editev:id=>{const e=find(id),t=ask('Activity (leave empty to delete)',e.t);if(t===null)return;if(!t)return S.ev=S.ev.filter(x=>x!==e);e.t=t;e.len=+ask('Duration (hours)',e.len)||e.len;const h=parseInt(ask('Move to hour (0-23)',(e.h+6)%24));if(h>=0&&h<24)e.h=(h+18)%24},
- newtodo:()=>{const t=ask('New to-do');if(t)S.todo.push({id:uid(),t})},
+ newtodo:()=>{const t=ask('New to-do');if(t)S.todo.push({id:uid(),t,d:day})},
  newhabit:()=>{const t=ask('Tracker name');if(t)S.habit.push({id:uid(),t,target:Math.max(1,+ask('Daily target (1 = just a checkbox)','1')||1)})},
  newtask:()=>{const t=$('tt').value.trim();if(t)S.task.push({id:uid(),t,cat:$('tc').value.trim()||'General',pri:$('tp').value,due:$('td').value})},
  tog:id=>{const t=find(id);t.done=!t.done},
@@ -171,7 +171,7 @@ const A={
  moon:()=>$('tune').hidden=!$('tune').hidden,
  slow:()=>S.offset-=.5,fast:()=>S.offset+=.5,
  journal:()=>{const m=S.mood[day]||{},log=S.log[day]||{},li=a=>a.map(x=>`<p>${x.done?'☑':'☐'} ${esc(x.t)}</p>`).join('');
-  $('print').innerHTML=`<h2>Daily Planner · ${day}</h2><div class="j"><div><h2>Schedule</h2>${schedule(day)}</div><div><h2>To-do</h2>${li(S.todo)}<br><h2>Task</h2>${li(S.task.filter(t=>t.due===day))}<br><h2>Tracker</h2>${S.habit.map(h=>`<p>${esc(h.t)}: ${log[h.id]||0}/${h.target}</p>`).join('')}<br><h2>Mood</h2><p>${m.e||'–'} ${esc(m.n)}</p><br><h2>Money</h2>${S.tx.filter(x=>x.d===day).map(x=>`<p>${x.type==='in'?'+':'−'} ${rp(x.amt)} ${esc(x.t)}</p>`).join('')||'<p>–</p>'}</div></div>`;print()},
+  $('print').innerHTML=`<h2>Daily Planner · ${day}</h2><div class="j"><div><h2>Schedule</h2>${schedule(day)}</div><div><h2>To-do</h2>${li(S.todo.filter(t=>t.d===day))}<br><h2>Task</h2>${li(S.task.filter(t=>t.due===day))}<br><h2>Tracker</h2>${S.habit.map(h=>`<p>${esc(h.t)}: ${log[h.id]||0}/${h.target}</p>`).join('')}<br><h2>Mood</h2><p>${m.e||'–'} ${esc(m.n)}</p><br><h2>Money</h2>${S.tx.filter(x=>x.d===day).map(x=>`<p>${x.type==='in'?'+':'−'} ${rp(x.amt)} ${esc(x.t)}</p>`).join('')||'<p>–</p>'}</div></div>`;print()},
  backup:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='planner-'+day+'.json';a.click()}
 };
 function move(n){if(page!=='Calendar')day=add(day,n);else if(view==='Week')day=add(day,7*n);else{const d=new Date(day+'T12:00');day=ymd(new Date(d.getFullYear(),d.getMonth()+n,1))}}
@@ -285,5 +285,6 @@ async function awake(){try{await navigator.wakeLock.request('screen')}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()});
 document.addEventListener('click',awake,{once:true});
 for(const n of new Set(S.ses.map(x=>x.name)))if(!S.focus.some(f=>f.name===n))S.focus.push({id:uid(),name:n,color:'#29292c'});
+S.todo.forEach(t=>t.d??=plan(+t.id.slice(0,13)));
 render();tick();setInterval(tick,500);setInterval(follow,200);poll();awake();
 </script></body></html>
