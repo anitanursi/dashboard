@@ -57,6 +57,10 @@ body{background:linear-gradient(160deg,#f4f4f5,#dedee2) fixed}
 .card,#music{background:linear-gradient(145deg,#fff,#efeff1);border:1px solid #fff;box-shadow:0 8px 24px #0000000f}
 button.on,.sub button.on{color:#161618}button.on{color:#fff;background:#161618}.sub button.on{background:none;border-color:#161618}.seg button.on{background:#161618;color:#fff}
 .big{font:700 40px -apple-system,sans-serif}h2,.big{font-family:-apple-system,sans-serif}h2{font-weight:700}.bar i{background:linear-gradient(90deg,#161618,#77777d)}
+.board{container-type:inline-size;margin-top:10px;padding:0;overflow:hidden}
+.board figure{position:absolute}.board img{width:100%;display:block;border-radius:14px;box-shadow:0 6px 16px #0003;touch-action:none;-webkit-touch-callout:none;user-select:none}
+.board figure b{position:absolute;right:0;bottom:40px;padding:8px 10px;color:#fff;text-shadow:0 0 4px #000;touch-action:none;cursor:nwse-resize}
+.board input{flex:1;min-width:0;width:100%;border:0;background:none;font-size:13px}.board button{border:0;background:none;padding:4px}
 @media print{body{background:#fff;padding:0}header,#main,#focus{display:none!important}#print{display:block;font-size:11px}
 .j{display:grid;grid-template-columns:1fr 1fr;gap:18px}.j .slot{min-height:28px;padding:2px 0}}
 </style></head><body>
@@ -208,10 +212,18 @@ PAGES.Money=()=>{const tx=S.tx.filter(x=>x.d.startsWith(mon)).sort((a,b)=>b.d.lo
 <div class="card"><h2>Where it went</h2>${by.map(([c,v])=>`<div class="item"><span>${c}<div class="bar"><i style="width:${v/out*100}%"></i></div></span>${rp(v)}</div>`).join('')||'<small>Nothing yet</small>'}</div></div>
 <div class="card"><h2>Monthly bills</h2>${S.bill.map(b=>`<div class="item"><input type="checkbox" data-a="paid" data-id="${b.id}" ${S.tx.some(x=>x.id===b.id+mon)?'checked':''}><span>${esc(b.t)}</span>${rp(b.amt)}${btn('del','✕',b.id)}</div>`).join('')}<br>${btn('newbill','+ Bill')}</div>
 <div class="card"><h2>History</h2>${tx.map(x=>`<div class="item"><span>${esc(x.t)}<br><small>${x.d} · ${x.cat}</small></span>${x.type==='in'?'+':'−'}${rp(x.amt)}${btn('del','✕',x.id)}</div>`).join('')||'<small>Nothing yet</small>'}</div></div>`};
-const pages=()=>S.note.filter(n=>(n.t+n.cat+n.html).toLowerCase().includes(find_.toLowerCase())).map(n=>`<div class="item">${btn('open',esc(n.t||'Untitled'),n.id,n.id===open)}<span><small>${esc(n.cat)}</small></span>${btn('del','✕',n.id)}</div>`).join('');
+const pages=()=>S.note.filter(n=>(n.t+n.cat+n.html).toLowerCase().includes(find_.toLowerCase())).map(n=>`<div class="item">${btn('open',esc(n.t||'Untitled'),n.id,n.id===open)}<span><small>${new Date(+n.id.slice(0,13)).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · ${hm(+n.id.slice(0,13))}<br>${esc(n.cat)}</small></span>${btn('del','✕',n.id)}</div>`).join('');
 PAGES.Notebook=()=>{const n=S.note.find(x=>x.id===open);return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><div class="card"><h2>Pages</h2>${btn('newnote','+ New page')} <input id="q" placeholder="Search" value="${esc(find_)}"><div id="pl">${pages()}</div></div>
 <div class="card" style="grid-column:span 2;min-width:0">${n?`<div class="row">${['type','pen','marker','eraser'].map(t=>btn('tool',t[0].toUpperCase()+t.slice(1),t,t===tool)).join('')}<input type="color" data-a="pencolor" value="${pen}" style="width:44px;padding:2px">${btn('undo','Undo ink')}</div><br><div class="row">${[['bold','B'],['italic','I'],['underline','U'],['formatBlock:h2','H1'],['formatBlock:h3','H2'],['formatBlock:div','Text'],['insertUnorderedList','• List'],['insertOrderedList','1. List']].map(x=>`<button data-cmd="${x[0]}">${x[1]}</button>`).join('')}</div><br><input id="nt" placeholder="Title" value="${esc(n.t)}"> <input id="nc" placeholder="Category" value="${esc(n.cat)}"><br><br><div id="paper" class="${tool==='type'?'':'draw'}"><div id="body" contenteditable="${tool==='type'}">${n.html}</div><canvas id="ink"></canvas></div>`:'<small>Pick or create a page</small>'}</div></div>`};
-PAGES.Vision=()=>`<h2>Vision board</h2><label>Add images <input type="file" accept="image/*" multiple data-a="upload"></label><br><br><div class="mason">${S.img.map(i=>`<figure class="card"><img src="${i.src}" alt=""><div class="row"><input data-a="cap" data-id="${i.id}" value="${esc(i.cap)}" placeholder="Caption" style="flex:1;min-width:0">${btn('del','✕',i.id)}</div></figure>`).join('')}</div>`;
+PAGES.Vision=()=>{S.img.forEach((i,n)=>{i.x??=.01+(n%3)*.33;i.y??=.01+(n/3|0)*.34;i.w??=.3});
+ const h=Math.max(.8,...S.img.map(i=>i.y+i.w*1.5));
+ return `<h2>Vision board</h2><label>Add images <input type="file" accept="image/*" multiple data-a="upload"></label><br><small>Drag a photo to move it, drag ◢ to resize.</small><div class="board card"><div style="position:relative;height:${h*100}cqw">${S.img.map(i=>`<figure data-img="${i.id}" style="left:${i.x*100}%;top:${i.y*100}cqw;width:${i.w*100}%"><img src="${i.src}" alt="" draggable="false" data-drag="move"><b data-drag="size">◢</b><div class="row" style="flex-wrap:nowrap"><input data-a="cap" data-id="${i.id}" value="${esc(i.cap)}" placeholder="Caption">${btn('del','✕',i.id)}</div></figure>`).join('')}</div></div>`};
+let drag=null;
+document.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-drag]');if(!t)return;e.preventDefault();const f=t.closest('figure'),i=S.img.find(x=>x.id===f.dataset.img);f.parentNode.appendChild(f);S.img.splice(S.img.indexOf(i),1);S.img.push(i);t.setPointerCapture(e.pointerId);drag={i,f,m:t.dataset.drag,px:e.clientX,py:e.clientY,x:i.x,y:i.y,w:i.w,W:f.parentNode.clientWidth}});
+document.addEventListener('pointermove',e=>{if(!drag)return;const{i,f,W}=drag,dx=(e.clientX-drag.px)/W,dy=(e.clientY-drag.py)/W;
+ if(drag.m==='size')i.w=Math.min(1-i.x,Math.max(.1,drag.w+dx));else{i.x=Math.min(1-i.w,Math.max(0,drag.x+dx));i.y=Math.max(0,drag.y+dy)}
+ f.style.left=i.x*100+'%';f.style.top=i.y*100+'cqw';f.style.width=i.w*100+'%'});
+for(const ev of['pointerup','pointercancel'])document.addEventListener(ev,()=>{if(drag){drag=null;save();render()}});
 const money=type=>{const amt=+$('ma').value;if(amt>0)S.tx.push({id:uid(),type,amt,t:$('mt').value.trim()||$('mc').value,d:$('md').value||day,cat:$('mc').value})};
 const shiftM=n=>{const d=new Date(mon+'-15');d.setMonth(d.getMonth()+n);mon=ymd(d).slice(0,7)};
 Object.assign(A,{
