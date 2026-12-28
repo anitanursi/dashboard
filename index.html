@@ -65,6 +65,13 @@ button.on,.sub button.on{color:#161618}button.on{color:#fff;background:#161618}.
 .pic{width:110px;height:96px;margin:auto;display:flex;align-items:center;justify-content:center}.pic svg{width:100%}.pic img{width:88px;height:88px;border-radius:20px;object-fit:cover}.pic b{font-size:60px}
 .pic.sm{width:44px;height:40px;margin:0}.pic.sm img{width:38px;height:38px;border-radius:9px}.pic.sm b{font-size:28px}.item .pic{width:52px;height:44px;margin:0}a{color:inherit;text-decoration:none;overflow-wrap:anywhere}.item span{min-width:0}
 .tiles.mini{grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px}.mini .pic{margin:auto}.item.cur{background:#0000000a;border-radius:12px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.head h2{margin:0}.tools{display:flex;gap:8px;align-items:center}.tap{cursor:pointer;min-height:44px}
+button.ic{width:40px;height:40px;min-width:40px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none}
+body{background:radial-gradient(circle at 10% 15%,#fff 0,transparent 35%),radial-gradient(circle at 85% 30%,#bfc0c8 0,transparent 40%),radial-gradient(circle at 40% 90%,#c9cad1 0,transparent 45%),#e6e6ea fixed}
+.card,#music,button,input,select,textarea,.seg{background:rgba(255,255,255,.45);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 1px #fff,0 6px 20px #00000014}
+button.on,.seg button.on{background:rgba(20,20,22,.85)}
+.seg button:not(.on),.sub button{background:none;border-top:0;border-left:0;border-right:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}.seg button:not(.on){border:0}
+input[type=checkbox]{box-shadow:none}
 @media print{body{background:#fff;padding:0}header,#main,#focus{display:none!important}#print{display:block;font-size:11px}
 .j{display:grid;grid-template-columns:1fr 1fr;gap:18px}.j .slot{min-height:28px;padding:2px 0}}
 </style></head><body>
@@ -96,7 +103,7 @@ const hr=i=>pad((i+6)%24)+':00';
 const hm=t=>new Date(t).toTimeString().slice(0,5);
 const color=n=>S.focus.find(f=>f.name===n)?.color||'hsl(0 0% '+(20+[...n].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,20)%35)+'%)';
 const uid=()=>Date.now()+Math.random().toString(36).slice(2,6);
-const btn=(a,l,id='',on)=>`<button data-a="${a}" data-id="${id}" class="${on?'on':''}">${l}</button>`;
+const btn=(a,l,id='',on)=>`<button data-a="${a}" data-id="${id}" class="${on?'on':''}${[...String(l)].length<3?' ic':''}">${l}</button>`;
 let page='Today',day=plan(Date.now()),view='Month',filter='All';
 
 function schedule(d){
@@ -110,6 +117,7 @@ function schedule(d){
 }
 const list=(arr,kind)=>arr.map(t=>`<div class="item"><input type="checkbox" data-a="tog" data-id="${t.id}" ${t.done?'checked':''}><span class="${t.done?'done':''}">${esc(t.t)}${kind==='task'?`<br><small>${esc(t.cat)} · ${esc(t.pri)}${t.due?' · '+t.due:''}</small>`:''}</span>${btn('edit','✎',t.id)}${btn('del','✕',t.id)}</div>`).join('')||'<small>Nothing yet</small>';
 
+const todos=()=>S.todo.filter(t=>t.d===day).map(t=>mode.endsWith('t')?`<div class="item tap" data-a="taptodo" data-id="${t.id}"><span class="${t.done?'done':''}">${esc(t.t)}</span></div>`:`<div class="item"><input type="checkbox" data-a="tog" data-id="${t.id}" ${t.done?'checked':''}><span class="${t.done?'done':''}">${esc(t.t)}</span></div>`).join('')||'<small>Nothing yet</small>';
 function habits(){
  const log=S.log[day]||{};
  return S.habit.map(h=>{
@@ -121,7 +129,7 @@ function habits(){
 const PAGES={
 Today(){const m=S.mood[day]||{};return `<div class="row">${btn('prev','‹')}<h2>${new Date(day+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</h2>${btn('next','›')}${btn('journal','Journal PDF')}${btn('backup','Backup')}</div><br>
 <div class="grid today"><div class="card"><h2>Daily schedule</h2>${schedule(day)}</div>
-<div class="card"><h2>To-do list</h2>${list(S.todo.filter(t=>t.d===day),'todo')}<br>${btn('newtodo','+ Add')}</div>
+<div class="card"><div class="head"><h2>To-do list</h2>${tools('t')}</div>${todos()}<br>${btn('newtodo','+ Add')}</div>
 <div class="stack"><div class="card"><h2>Mood</h2><div class="row">${['😄','🙂','😐','😔','😫'].map(e=>btn('mood',e,e,m.e===e)).join('')}</div><br><textarea data-a="note" style="width:100%" placeholder="Note about today">${esc(m.n)}</textarea>
 ${Object.keys(S.mood).sort().reverse().slice(0,7).map(k=>`<div class="item"><small>${k}</small>${S.mood[k].e||''}<span><small>${esc(S.mood[k].n)}</small></span></div>`).join('')}</div><div class="card grow"><h2>Tracker</h2>${habits()}<br>${btn('newhabit','+ Tracker')}</div></div></div>`},
 Task(){const cats=['All','Open','Done',...new Set(S.task.map(t=>t.cat))];
@@ -218,25 +226,25 @@ PAGES.Money=()=>{const tx=S.tx.filter(x=>x.d.startsWith(mon)).sort((a,b)=>b.d.lo
 let fold='',fview='icons',lview='icons',draft={id:'',name:'',url:'',icon:'🔗',img:''};
 const made=x=>+x.id.slice(0,13),fmt=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' · '+hm(t);
 const inFold=n=>(S.folder.some(f=>f.id===n.fid)?n.fid:'')===fold;
-const pages=()=>S.note.filter(n=>inFold(n)&&(n.t+n.cat+n.html).toLowerCase().includes(find_.toLowerCase())).map(n=>`<div class="item">${btn('open',esc(n.t||'Untitled'),n.id,n.id===open)}<span><small>${fmt(made(n))}<br>${esc(n.cat)}</small></span>${btn('del','✕',n.id)}</div>`).join('')||'<small>No notes yet</small>';
+const pages=()=>S.note.filter(n=>inFold(n)&&(n.t+n.cat+n.html).toLowerCase().includes(find_.toLowerCase())).map(n=>`<div class="item tap ${n.id===open?'cur':''}" data-a="${mode.endsWith('p')?'tappage':'open'}" data-id="${n.id}"><span><b>${esc(n.t||'Untitled')}</b><br><small>${fmt(made(n))}${n.cat?' · '+esc(n.cat):''}</small></span></div>`).join('')||'<small>No notes yet</small>';
 const folderIcon=c=>`<svg viewBox="0 0 100 78"><path d="M4 12q0-8 8-8h22l10 9h44q8 0 8 8v45q0 8-8 8H12q-8 0-8-8z" fill="${esc(c)}"/><path d="M4 26h92" stroke="#fff" stroke-width="3" opacity=".6"/></svg>`;
 const toggle=(a,v)=>`${btn(a,'▦ Icons','icons',v==='icons')}${btn(a,'☰ List','list',v==='list')}`;
 function folders(){const mod=f=>Math.max(f.up,...S.note.filter(n=>n.fid===f.id).map(n=>n.up||made(n)));
- return `${tools()}<div class="row">${toggle('fview',fview)}</div><br><div class="${fview==='icons'?'tiles':''}">${S.folder.filter(f=>f.k!=='link').map(f=>`<div class="${fview==='icons'?'tile':'item'} ${f.id===fold?'cur':''}"><div class="pic" data-a="folder" data-id="${f.id}">${folderIcon(f.color)}</div><span data-a="folder" data-id="${f.id}">${esc(f.name)}${fview==='list'?`<br><small>Created ${fmt(made(f))}<br>Modified ${fmt(mod(f))}</small>`:''}</span></div>`).join('')}</div>
+ return `<div class="head"><h2>Folders</h2>${tools('f')}</div><div class="row">${toggle('fview',fview)}</div><br><div class="${fview==='icons'?'tiles':''}">${S.folder.filter(f=>f.k!=='link').map(f=>`<div class="${fview==='icons'?'tile':'item'} ${f.id===fold?'cur':''}"><div class="pic" data-a="folder" data-id="${f.id}">${folderIcon(f.color)}</div><span data-a="folder" data-id="${f.id}">${esc(f.name)}${fview==='list'?`<br><small>Created ${fmt(made(f))}<br>Modified ${fmt(mod(f))}</small>`:''}</span></div>`).join('')}</div>
  <div class="row" style="margin-top:14px"><input id="fn" placeholder="Folder name"><input id="fc" type="color" value="#6fb7e8" style="width:48px;padding:2px">${btn('newfolder','📁＋ Add folder')}</div>`}
-PAGES.Notebook=()=>{const n=S.note.find(x=>x.id===open),f=S.folder.find(x=>x.id===fold);return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><div class="card">${f?btn('folder','‹ All notes',''):''}<h2>${f?esc(f.name):'Pages'}</h2>${btn('newnote','+ New page')} <input id="q" placeholder="Search" value="${esc(find_)}"><div id="pl">${pages()}</div></div>
-<div class="card" style="grid-column:span 2;min-width:0">${n?`<div class="row">${btn('open','‹ Folders','')}<select data-a="movenote"><option value="">No folder</option>${S.folder.filter(f=>f.k!=='link').map(x=>`<option value="${x.id}" ${x.id===n.fid?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div><br><div class="row">${['type','pen','marker','eraser'].map(t=>btn('tool',t[0].toUpperCase()+t.slice(1),t,t===tool)).join('')}<input type="color" data-a="pencolor" value="${pen}" style="width:44px;padding:2px">${btn('undo','Undo ink')}</div><br><div class="row">${[['bold','B'],['italic','I'],['underline','U'],['formatBlock:h2','H1'],['formatBlock:h3','H2'],['formatBlock:div','Text'],['insertUnorderedList','• List'],['insertOrderedList','1. List']].map(x=>`<button data-cmd="${x[0]}">${x[1]}</button>`).join('')}</div><br><input id="nt" placeholder="Title" value="${esc(n.t)}"> <input id="nc" placeholder="Category" value="${esc(n.cat)}"><br><br><div id="paper" class="${tool==='type'?'':'draw'}"><div id="body" contenteditable="${tool==='type'}">${n.html}</div><canvas id="ink"></canvas></div>`:folders()}</div></div>`};
+PAGES.Notebook=()=>{const n=S.note.find(x=>x.id===open),f=S.folder.find(x=>x.id===fold);return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><div class="card">${f?btn('folder','‹ All notes',''):''}<div class="head"><h2>${f?esc(f.name):'Pages'}</h2>${tools('p')}</div>${btn('newnote','+ New page')} <input id="q" placeholder="Search" value="${esc(find_)}"><div id="pl">${pages()}</div></div>
+<div class="card" style="grid-column:span 2;min-width:0">${n?`<div class="row">${btn('open','‹ Folders','')}<select data-a="movenote"><option value="">No folder</option>${S.folder.filter(f=>f.k!=='link').map(x=>`<option value="${x.id}" ${x.id===n.fid?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div><br><div class="row">${['type','pen','marker','eraser'].map(t=>btn('tool',t[0].toUpperCase()+t.slice(1),t,t===tool)).join('')}<input type="color" data-a="pencolor" value="${pen}" style="width:44px;padding:2px">${btn('undo','Undo ink')}</div><br><div class="row">${[['bold','B'],['italic','I'],['underline','U'],['formatBlock:h2','H1'],['formatBlock:h3','H2'],['formatBlock:div','Text'],['insertUnorderedList','• List'],['insertOrderedList','1. List']].map(x=>`<button data-cmd="${x[0]}" class="${x[1].length<3?'ic':''}">${x[1]}</button>`).join('')}</div><br><input id="nt" placeholder="Title" value="${esc(n.t)}"> <input id="nc" placeholder="Category" value="${esc(n.cat)}"><br><br><div id="paper" class="${tool==='type'?'':'draw'}"><div id="body" contenteditable="${tool==='type'}">${n.html}</div><canvas id="ink"></canvas></div>`:folders()}</div></div>`};
 const safeUrl=u=>/^https?:\/\//i.test(u)?u:'https://'+u.replace(/^[a-z]+:/i,'');
 const pic=l=>l.img?`<img src="${l.img}" alt="">`:`<b>${l.icon}</b>`;
 let mode='',lfold='',gview='list';
-const tools=()=>`<div class="row" style="justify-content:flex-end">${mode?`<small>Tap one to ${mode==='edit'?'edit':'delete'}</small>`:''}${btn('mode','✎','edit',mode==='edit')}${btn('mode','✕','del',mode==='del')}</div>`;
+const tools=k=>`<span class="tools">${mode.endsWith(k)?`<small>Tap to ${mode.startsWith('edit')?'edit':'delete'}</small>`:''}${btn('mode','✎','edit:'+k,mode==='edit:'+k)}${btn('mode','✕','del:'+k,mode==='del:'+k)}</span>`;
 PAGES.Links=()=>{const F=S.folder.filter(f=>f.k==='link'),cur=F.find(f=>f.id===lfold),sel=draft.fid??lfold,L=S.link.filter(l=>!cur||l.fid===lfold);
  return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><div class="stack"><div class="card stack"><h2>${draft.id?'Edit link':'Add link'}</h2><input id="ln" placeholder="Name" value="${esc(draft.name)}"><input id="lu" placeholder="Paste link" value="${esc(draft.url)}">
 <select id="lf"><option value="">No folder</option>${F.map(f=>`<option value="${f.id}" ${f.id===sel?'selected':''}>${esc(f.name)}</option>`).join('')}</select>
 <div class="row">${['🔗','⭐','📚','💼','🎵','🎬','🛒','💰','✈️','🍳','🎓','❤️'].map(e=>btn('sym',e,e,!draft.img&&draft.icon===e)).join('')}</div><input type="file" accept="image/*" data-a="licon" style="max-width:100%">${draft.img?`<span class="pic sm">${pic(draft)}</span>`:''}${btn('savelink','Save')}</div>
 <div class="card"><h2>Folders</h2><div class="row">${toggle('gview',gview)}</div><br><div class="${gview==='icons'?'tiles mini':''}">${F.map(f=>`<div class="${gview==='icons'?'tile':'item'} ${f.id===lfold?'cur':''}" data-a="lfolder" data-id="${f.id}"><div class="pic sm">${folderIcon(f.color)}</div><span>${esc(f.name)}</span></div>`).join('')}</div><br><div class="row"><input id="gn" placeholder="Folder name" style="flex:1;min-width:0"><input id="gc" type="color" value="#6fb7e8" style="width:44px;padding:2px">${btn('newlfolder','＋ Add folder')}</div></div></div>
-<div class="card" style="grid-column:span 2;min-width:0">${tools()}${cur?btn('lfolder','‹ All links',''):''}<h2>${cur?esc(cur.name):'All links'}</h2><div class="row">${toggle('lview',lview)}</div><br><div class="${lview==='icons'?'tiles':''}">${L.map(l=>{const body=`<div class="pic ${lview==='list'?'sm':''}">${pic(l)}</div><span>${esc(l.name)}${lview==='list'?`<br><small>${esc(l.url)}</small>`:''}</span>`,c=lview==='icons'?'tile':'item';
- return mode?`<div class="${c}" data-a="picklink" data-id="${l.id}">${body}</div>`:`<a class="${c}" style="display:${c==='tile'?'block':'flex'}" href="${esc(l.url)}" target="_blank" rel="noopener">${body}</a>`}).join('')||'<small>No links yet</small>'}</div></div></div>`};
+<div class="card" style="grid-column:span 2;min-width:0">${cur?btn('lfolder','‹ All links',''):''}<div class="head"><h2>${cur?esc(cur.name):'All links'}</h2>${tools('f')}</div><div class="row">${toggle('lview',lview)}</div><br><div class="${lview==='icons'?'tiles':''}">${L.map(l=>{const body=`<div class="pic ${lview==='list'?'sm':''}">${pic(l)}</div><span>${esc(l.name)}${lview==='list'?`<br><small>${esc(l.url)}</small>`:''}</span>`,c=lview==='icons'?'tile':'item';
+ return mode.endsWith('f')?`<div class="${c}" data-a="picklink" data-id="${l.id}">${body}</div>`:`<a class="${c}" style="display:${c==='tile'?'block':'flex'}" href="${esc(l.url)}" target="_blank" rel="noopener">${body}</a>`}).join('')||'<small>No links yet</small>'}</div></div></div>`};
 PAGES.Vision=()=>{S.img.forEach((i,n)=>{i.x??=.01+(n%3)*.33;i.y??=.01+(n/3|0)*.34;i.w??=.3});
  const h=Math.max(.8,...S.img.map(i=>i.y+i.w*1.5));
  return `<h2>Vision board</h2><label>Add images <input type="file" accept="image/*" multiple data-a="upload"></label><br><small>Drag a photo to move it, drag ◢ to resize.</small><div class="board card"><div style="position:relative;height:${h*100}cqw">${S.img.map(i=>`<figure data-img="${i.id}" style="left:${i.x*100}%;top:${i.y*100}cqw;width:${i.w*100}%"><img src="${i.src}" alt="" draggable="false" data-drag="move"><b data-drag="size">◢</b><div class="row" style="flex-wrap:nowrap"><input data-a="cap" data-id="${i.id}" value="${esc(i.cap)}" placeholder="Caption">${btn('del','✕',i.id)}</div></figure>`).join('')}</div></div>`};
@@ -278,15 +286,19 @@ Object.assign(A,{
 });
 document.addEventListener('input',e=>{const {id,value}=e.target;if(id==='ln')draft.name=value;if(id==='lu')draft.url=value});
 Object.assign(A,{
- mode:m=>mode=mode===m?'':m,gview:id=>gview=id,
- folder:id=>{if(mode&&id){A[mode==='edit'?'editfolder':'delfolder'](id);mode=''}else{fold=id;open='';find_=''}},
- lfolder:id=>{if(mode&&id){A[mode==='edit'?'editfolder':'delfolder'](id);mode=''}else{lfold=id;if(!draft.id)draft.fid=id}},
- picklink:id=>{if(mode==='edit')A.editlink(id);else if(confirm('Delete this link?'))S.link=S.link.filter(l=>l.id!==id);mode=''},
+ mode:m=>mode=mode===m?'':m,page:id=>{page=id;mode=''},group:id=>{page=G[id][0];mode=''},gview:id=>gview=id,
+ folder:id=>{if(mode.endsWith('f')&&id){A[mode.startsWith('edit')?'editfolder':'delfolder'](id);mode=''}else{fold=id;open='';find_=''}},
+ lfolder:id=>{if(mode.endsWith('f')&&id){A[mode.startsWith('edit')?'editfolder':'delfolder'](id);mode=''}else{lfold=id;if(!draft.id)draft.fid=id}},
+ picklink:id=>{if(mode.startsWith('edit'))A.editlink(id);else if(confirm('Delete this link?'))S.link=S.link.filter(l=>l.id!==id);mode=''},
  newlfolder:()=>{const name=$('gn').value.trim();if(name)S.folder.push({id:uid(),k:'link',name,color:$('gc').value,up:Date.now()})},
  delfolder:id=>{if(!confirm('Delete folder? Items inside are kept.'))return;S.folder=S.folder.filter(x=>x.id!==id);[...S.note,...S.link].forEach(n=>{if(n.fid===id)n.fid=''});if(fold===id)fold='';if(lfold===id){lfold='';draft.fid=''}},
  savelink:()=>{const u=draft.url.trim();if(!u)return;const l={...draft,fid:draft.fid??lfold,id:draft.id||uid(),url:safeUrl(u),name:draft.name.trim()||u};const i=S.link.findIndex(x=>x.id===l.id);if(i<0)S.link.push(l);else S.link[i]=l;draft={id:'',name:'',url:'',icon:'🔗',img:''}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='lf')draft.fid=e.target.value});
+Object.assign(A,{
+ taptodo:id=>{const t=find(id);if(mode.startsWith('edit')){const v=ask('Edit to-do',t.t);if(v)t.t=v}else A.del(id);mode=''},
+ tappage:id=>{const n=S.note.find(x=>x.id===id);if(mode.startsWith('edit')){const v=ask('Page title',n.t);if(v!==null){n.t=v;n.up=Date.now()}}else if(confirm('Delete this page?')){S.note=S.note.filter(x=>x!==n);if(open===id)open=''}mode=''}
+});
 document.addEventListener('input',ink);
 document.addEventListener('input',e=>{const t=e.target,n=S.note.find(x=>x.id===open);
  if(t.id==='q'){find_=t.value;$('pl').innerHTML=pages()}
