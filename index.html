@@ -61,6 +61,9 @@ button.on,.sub button.on{color:#161618}button.on{color:#fff;background:#161618}.
 .board figure{position:absolute}.board img{width:100%;display:block;border-radius:14px;box-shadow:0 6px 16px #0003;touch-action:none;-webkit-touch-callout:none;user-select:none}
 .board figure b{position:absolute;right:0;bottom:40px;padding:8px 10px;color:#fff;text-shadow:0 0 4px #000;touch-action:none;cursor:nwse-resize}
 .board input{flex:1;min-width:0;width:100%;border:0;background:none;font-size:13px}.board button{border:0;background:none;padding:4px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px;text-align:center}.tile.cur{background:#0000000a;border-radius:18px}
+.pic{width:110px;height:96px;margin:auto;display:flex;align-items:center;justify-content:center}.pic svg{width:100%}.pic img{width:88px;height:88px;border-radius:20px;object-fit:cover}.pic b{font-size:60px}
+.pic.sm{width:44px;height:40px;margin:0}.pic.sm img{width:38px;height:38px;border-radius:9px}.pic.sm b{font-size:28px}.item .pic{width:52px;height:44px;margin:0}a{color:inherit;text-decoration:none;overflow-wrap:anywhere}.item span{min-width:0}
 @media print{body{background:#fff;padding:0}header,#main,#focus{display:none!important}#print{display:block;font-size:11px}
 .j{display:grid;grid-template-columns:1fr 1fr;gap:18px}.j .slot{min-height:28px;padding:2px 0}}
 </style></head><body>
@@ -80,7 +83,7 @@ button.on,.sub button.on{color:#161618}button.on{color:#fff;background:#161618}.
 <div id="print"></div>
 <script>
 const $=i=>document.getElementById(i),KEY='planner';
-let S={ev:[],todo:[],habit:[],log:{},mood:{},task:[],ses:[],timer:{acc:0,start:0},offset:0,focus:[],sel:'',tx:[],bill:[],budget:0,note:[],img:[]};
+let S={ev:[],todo:[],habit:[],log:{},mood:{},task:[],ses:[],timer:{acc:0,start:0},offset:0,focus:[],sel:'',tx:[],bill:[],budget:0,note:[],img:[],folder:[],link:[]};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY).replaceAll('#8b6b50','#29292c')))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Storage is full or blocked')}};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -124,8 +127,7 @@ Task(){const cats=['All','Open','Done',...new Set(S.task.map(t=>t.cat))];
  const a=S.task.filter(t=>filter==='All'||(filter==='Open'?!t.done:filter==='Done'?t.done:t.cat===filter));
  return `<div class="card"><h2>Task</h2><div class="row">${cats.map(c=>btn('filter',esc(c),esc(c),c===filter)).join('')}</div><br><div class="row"><input id="tt" placeholder="Task name"><input id="tc" placeholder="Category"><select id="tp"><option>Medium</option><option>High</option><option>Low</option></select><input id="td" type="date">${btn('newtask','Add')}</div><br>${list(a,'task')}</div>`},
 Calendar(){
- const items=k=>[...S.ev.filter(e=>e.d===k).map(e=>({h:(e.h+6)%24,len:e.len,t:e.t,c:'#55555b',l:hr(e.h)})),
-  ...S.ses.filter(s=>ymd(new Date(s.s))===k).map(s=>{const d=new Date(s.s);return{h:d.getHours()+d.getMinutes()/60,len:s.dur/36e5,t:s.name,c:color(s.name),l:hm(s.s)+'–'+hm(s.e),id:s.id}}),
+ const items=k=>[...S.ses.filter(s=>ymd(new Date(s.s))===k).map(s=>{const d=new Date(s.s);return{h:d.getHours()+d.getMinutes()/60,len:s.dur/36e5,t:s.name,c:color(s.name),l:hm(s.s)+'–'+hm(s.e),id:s.id}}),
   ...S.task.filter(t=>t.due===k).map(t=>({h:0,len:1,t:(t.done?'✓ ':'○ ')+t.t,c:'#8a8a90',l:'Task'}))];
  const chip=(x,st='')=>`<span class="chip" style="background:${x.c};${st}">${esc(x.t)}</span>`;
  const d=new Date(day+'T12:00');let body;
@@ -136,7 +138,7 @@ Calendar(){
  }
  return `<div class="row">${btn('prev','‹')}<h2>${d.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</h2>${btn('next','›')}${['Month','Week'].map(v=>btn('view',v,v,v===view)).join('')}</div><br>${body}<br><div class="card"><h2>${day}</h2>${items(day).map(x=>`<div class="item"><i class="dot" style="background:${x.c}"></i><span>${x.l} ${esc(x.t)}</span>${x.id?btn('del','✕',x.id):''}</div>`).join('')||'<small>Empty</small>'}</div>`}
 };
-const G={Day:['Today','Task','Calendar','Focus'],Money:['Money'],Notes:['Notebook','Vision']};
+const G={Day:['Today','Task','Calendar','Focus'],Money:['Money'],Notes:['Notebook','Links','Vision']};
 let tool='type',pen='#161618',stroke=null;
 function ink(){const c=$('ink'),n=page==='Notebook'&&S.note.find(x=>x.id===open);if(!n||!c?.getContext)return;
  const w=c.clientWidth,h=c.clientHeight,r=devicePixelRatio||1,x=c.getContext('2d');c.width=w*r;c.height=h*r;x.scale(r,r);x.lineCap=x.lineJoin='round';
@@ -148,7 +150,7 @@ function render(){
  $('main').innerHTML=page==='Focus'?'':PAGES[page]();fopts();ink();
 }
 
-const all=()=>[S.todo,S.task,S.habit,S.ses,S.ev,S.tx,S.bill,S.note,S.img,S.focus];
+const all=()=>[S.todo,S.task,S.habit,S.ses,S.ev,S.tx,S.bill,S.note,S.img,S.focus,S.link];
 const find=id=>all().flat().find(x=>x.id===id);
 const ask=(q,v='')=>{const r=prompt(q,v);return r===null?null:r.trim()};
 const A={
@@ -212,9 +214,21 @@ PAGES.Money=()=>{const tx=S.tx.filter(x=>x.d.startsWith(mon)).sort((a,b)=>b.d.lo
 <div class="card"><h2>Where it went</h2>${by.map(([c,v])=>`<div class="item"><span>${c}<div class="bar"><i style="width:${v/out*100}%"></i></div></span>${rp(v)}</div>`).join('')||'<small>Nothing yet</small>'}</div></div>
 <div class="card"><h2>Monthly bills</h2>${S.bill.map(b=>`<div class="item"><input type="checkbox" data-a="paid" data-id="${b.id}" ${S.tx.some(x=>x.id===b.id+mon)?'checked':''}><span>${esc(b.t)}</span>${rp(b.amt)}${btn('del','✕',b.id)}</div>`).join('')}<br>${btn('newbill','+ Bill')}</div>
 <div class="card"><h2>History</h2>${tx.map(x=>`<div class="item"><span>${esc(x.t)}<br><small>${x.d} · ${x.cat}</small></span>${x.type==='in'?'+':'−'}${rp(x.amt)}${btn('del','✕',x.id)}</div>`).join('')||'<small>Nothing yet</small>'}</div></div>`};
-const pages=()=>S.note.filter(n=>(n.t+n.cat+n.html).toLowerCase().includes(find_.toLowerCase())).map(n=>`<div class="item">${btn('open',esc(n.t||'Untitled'),n.id,n.id===open)}<span><small>${new Date(+n.id.slice(0,13)).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · ${hm(+n.id.slice(0,13))}<br>${esc(n.cat)}</small></span>${btn('del','✕',n.id)}</div>`).join('');
-PAGES.Notebook=()=>{const n=S.note.find(x=>x.id===open);return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><div class="card"><h2>Pages</h2>${btn('newnote','+ New page')} <input id="q" placeholder="Search" value="${esc(find_)}"><div id="pl">${pages()}</div></div>
-<div class="card" style="grid-column:span 2;min-width:0">${n?`<div class="row">${['type','pen','marker','eraser'].map(t=>btn('tool',t[0].toUpperCase()+t.slice(1),t,t===tool)).join('')}<input type="color" data-a="pencolor" value="${pen}" style="width:44px;padding:2px">${btn('undo','Undo ink')}</div><br><div class="row">${[['bold','B'],['italic','I'],['underline','U'],['formatBlock:h2','H1'],['formatBlock:h3','H2'],['formatBlock:div','Text'],['insertUnorderedList','• List'],['insertOrderedList','1. List']].map(x=>`<button data-cmd="${x[0]}">${x[1]}</button>`).join('')}</div><br><input id="nt" placeholder="Title" value="${esc(n.t)}"> <input id="nc" placeholder="Category" value="${esc(n.cat)}"><br><br><div id="paper" class="${tool==='type'?'':'draw'}"><div id="body" contenteditable="${tool==='type'}">${n.html}</div><canvas id="ink"></canvas></div>`:'<small>Pick or create a page</small>'}</div></div>`};
+let fold='',fview='icons',lview='icons',draft={id:'',name:'',url:'',icon:'🔗',img:''};
+const made=x=>+x.id.slice(0,13),fmt=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' · '+hm(t);
+const inFold=n=>(S.folder.some(f=>f.id===n.fid)?n.fid:'')===fold;
+const pages=()=>S.note.filter(n=>inFold(n)&&(n.t+n.cat+n.html).toLowerCase().includes(find_.toLowerCase())).map(n=>`<div class="item">${btn('open',esc(n.t||'Untitled'),n.id,n.id===open)}<span><small>${fmt(made(n))}<br>${esc(n.cat)}</small></span>${btn('del','✕',n.id)}</div>`).join('')||'<small>No notes yet</small>';
+const folderIcon=c=>`<svg viewBox="0 0 100 78"><path d="M4 12q0-8 8-8h22l10 9h44q8 0 8 8v45q0 8-8 8H12q-8 0-8-8z" fill="${esc(c)}"/><path d="M4 26h92" stroke="#fff" stroke-width="3" opacity=".6"/></svg>`;
+const toggle=(a,v)=>`${btn(a,'▦ Icons','icons',v==='icons')}${btn(a,'☰ List','list',v==='list')}`;
+function folders(){const mod=f=>Math.max(f.up,...S.note.filter(n=>n.fid===f.id).map(n=>n.up||made(n)));
+ return `<div class="row">${toggle('fview',fview)}</div><br><div class="${fview==='icons'?'tiles':''}">${S.folder.map(f=>`<div class="${fview==='icons'?'tile':'item'} ${f.id===fold?'cur':''}"><div class="pic" data-a="folder" data-id="${f.id}">${folderIcon(f.color)}</div><span data-a="folder" data-id="${f.id}">${esc(f.name)}${fview==='list'?`<br><small>Created ${fmt(made(f))}<br>Modified ${fmt(mod(f))}</small>`:''}</span><div>${btn('editfolder','✎',f.id)}${btn('delfolder','✕',f.id)}</div></div>`).join('')}</div>
+ <div class="row" style="margin-top:14px"><input id="fn" placeholder="Folder name"><input id="fc" type="color" value="#6fb7e8" style="width:48px;padding:2px">${btn('newfolder','📁＋ Add folder')}</div>`}
+PAGES.Notebook=()=>{const n=S.note.find(x=>x.id===open),f=S.folder.find(x=>x.id===fold);return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><div class="card">${f?btn('folder','‹ All notes',''):''}<h2>${f?esc(f.name):'Pages'}</h2>${btn('newnote','+ New page')} <input id="q" placeholder="Search" value="${esc(find_)}"><div id="pl">${pages()}</div></div>
+<div class="card" style="grid-column:span 2;min-width:0">${n?`<div class="row">${btn('open','‹ Folders','')}<select data-a="movenote"><option value="">No folder</option>${S.folder.map(x=>`<option value="${x.id}" ${x.id===n.fid?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div><br><div class="row">${['type','pen','marker','eraser'].map(t=>btn('tool',t[0].toUpperCase()+t.slice(1),t,t===tool)).join('')}<input type="color" data-a="pencolor" value="${pen}" style="width:44px;padding:2px">${btn('undo','Undo ink')}</div><br><div class="row">${[['bold','B'],['italic','I'],['underline','U'],['formatBlock:h2','H1'],['formatBlock:h3','H2'],['formatBlock:div','Text'],['insertUnorderedList','• List'],['insertOrderedList','1. List']].map(x=>`<button data-cmd="${x[0]}">${x[1]}</button>`).join('')}</div><br><input id="nt" placeholder="Title" value="${esc(n.t)}"> <input id="nc" placeholder="Category" value="${esc(n.cat)}"><br><br><div id="paper" class="${tool==='type'?'':'draw'}"><div id="body" contenteditable="${tool==='type'}">${n.html}</div><canvas id="ink"></canvas></div>`:folders()}</div></div>`};
+const safeUrl=u=>/^https?:\/\//i.test(u)?u:'https://'+u.replace(/^[a-z]+:/i,'');
+const pic=l=>l.img?`<img src="${l.img}" alt="">`:`<b>${l.icon}</b>`;
+PAGES.Links=()=>`<div class="card"><h2>${draft.id?'Edit link':'Add link'}</h2><div class="row"><input id="ln" placeholder="Name" value="${esc(draft.name)}"><input id="lu" placeholder="Paste link" value="${esc(draft.url)}">${['🔗','⭐','📚','💼','🎵','🎬','🛒','💰','✈️','🍳','🎓','❤️'].map(e=>btn('sym',e,e,!draft.img&&draft.icon===e)).join('')}<label>or photo <input type="file" accept="image/*" data-a="licon"></label>${draft.img?`<span class="pic sm">${pic(draft)}</span>`:''}${btn('savelink','Save')}</div></div><br>
+<div class="card"><div class="row">${toggle('lview',lview)}</div><br><div class="${lview==='icons'?'tiles':''}">${S.link.map(l=>{const a=`<a href="${esc(l.url)}" target="_blank" rel="noopener">`;return `<div class="${lview==='icons'?'tile':'item'}">${a}<div class="pic ${lview==='list'?'sm':''}">${pic(l)}</div></a><span>${a}${esc(l.name)}${lview==='list'?`<br><small>${esc(l.url)}</small>`:''}</a></span><div>${btn('editlink','✎',l.id)}${btn('del','✕',l.id)}</div></div>`}).join('')||'<small>No links yet</small>'}</div></div>`;
 PAGES.Vision=()=>{S.img.forEach((i,n)=>{i.x??=.01+(n%3)*.33;i.y??=.01+(n/3|0)*.34;i.w??=.3});
  const h=Math.max(.8,...S.img.map(i=>i.y+i.w*1.5));
  return `<h2>Vision board</h2><label>Add images <input type="file" accept="image/*" multiple data-a="upload"></label><br><small>Drag a photo to move it, drag ◢ to resize.</small><div class="board card"><div style="position:relative;height:${h*100}cqw">${S.img.map(i=>`<figure data-img="${i.id}" style="left:${i.x*100}%;top:${i.y*100}cqw;width:${i.w*100}%"><img src="${i.src}" alt="" draggable="false" data-drag="move"><b data-drag="size">◢</b><div class="row" style="flex-wrap:nowrap"><input data-a="cap" data-id="${i.id}" value="${esc(i.cap)}" placeholder="Caption">${btn('del','✕',i.id)}</div></figure>`).join('')}</div></div>`};
@@ -241,11 +255,24 @@ Object.assign(A,{
 const at=(e,c)=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.width]};
 document.addEventListener('pointerdown',e=>{const c=e.target;if(c.id!=='ink'||tool==='type')return;const n=S.note.find(x=>x.id===open);c.setPointerCapture(e.pointerId);stroke={m:tool,c:pen,p:[at(e,c)]};(n.ink??=[]).push(stroke)});
 document.addEventListener('pointermove',e=>{if(!stroke||e.target.id!=='ink')return;stroke.p.push(at(e,e.target));ink()});
-for(const ev of['pointerup','pointercancel'])document.addEventListener(ev,()=>{if(stroke){stroke=null;save()}});
+for(const ev of['pointerup','pointercancel'])document.addEventListener(ev,()=>{if(stroke){stroke=null;const n=S.note.find(x=>x.id===open);if(n)n.up=Date.now();save()}});
+Object.assign(A,{
+ newnote:()=>{open=uid();S.note.unshift({id:open,t:'',cat:'',html:'',fid:fold})},
+ folder:id=>{fold=id;open='';find_=''},fview:id=>fview=id,lview:id=>lview=id,
+ movenote:(_,el)=>{const n=S.note.find(x=>x.id===open);n.fid=fold=el.value;n.up=Date.now()},
+ newfolder:()=>{const name=$('fn').value.trim();if(name)S.folder.push({id:uid(),name,color:$('fc').value,up:Date.now()})},
+ editfolder:id=>{const f=S.folder.find(x=>x.id===id),v=ask('Folder name',f.name);if(v){f.name=v;f.up=Date.now()}},
+ delfolder:id=>{if(!confirm('Delete folder? Its notes move back to Pages.'))return;S.folder=S.folder.filter(x=>x.id!==id);S.note.forEach(n=>{if(n.fid===id)n.fid=''});if(fold===id)fold=''},
+ sym:e=>{draft.icon=e;draft.img=''},
+ licon:(_,el)=>{const f=el.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),m=Math.min(im.width,im.height);c.width=c.height=160;c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,160,160);draft.img=c.toDataURL();URL.revokeObjectURL(im.src);render()};im.src=URL.createObjectURL(f)},
+ editlink:id=>{draft={...S.link.find(x=>x.id===id)};scrollTo(0,0)},
+ savelink:()=>{const u=draft.url.trim();if(!u)return;const l={...draft,id:draft.id||uid(),url:safeUrl(u),name:draft.name.trim()||u};const i=S.link.findIndex(x=>x.id===l.id);if(i<0)S.link.push(l);else S.link[i]=l;draft={id:'',name:'',url:'',icon:'🔗',img:''}}
+});
+document.addEventListener('input',e=>{const {id,value}=e.target;if(id==='ln')draft.name=value;if(id==='lu')draft.url=value});
 document.addEventListener('input',ink);
 document.addEventListener('input',e=>{const t=e.target,n=S.note.find(x=>x.id===open);
  if(t.id==='q'){find_=t.value;$('pl').innerHTML=pages()}
- else if(n&&['nt','nc','body'].includes(t.id)){if(t.id==='body')n.html=t.innerHTML;else n[t.id==='nt'?'t':'cat']=t.value;save();$('pl').innerHTML=pages()}});
+ else if(n&&['nt','nc','body'].includes(t.id)){if(t.id==='body')n.html=t.innerHTML;else n[t.id==='nt'?'t':'cat']=t.value;n.up=Date.now();save();$('pl').innerHTML=pages()}});
 document.addEventListener('mousedown',e=>{const b=e.target.closest('[data-cmd]');if(!b)return;e.preventDefault();const[c,v]=b.dataset.cmd.split(':');document.execCommand(c,false,v)});
 /* Spotify lewat Discord (Lanyard) + LRCLIB */
 const ID='1113857064385642556';
