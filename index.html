@@ -111,7 +111,7 @@ function schedule(d){
  for(let i=0;i<24;i++){
   const ev=S.ev.filter(e=>e.d===d&&e.h===i);
   const dots=S.ses.filter(s=>plan(s.s)===d&&(new Date(s.s).getHours()+18)%24===i);
-  h+=`<div class="slot" data-a="newev" data-id="${i}"><b>${hr(i)}</b><div>${ev.map(e=>`<span class="ev" data-a="editev" data-id="${e.id}">${esc(e.t)} · ${e.len} h</span>`).join('')}${dots.map(s=>`<small><i class="dot" style="background:${color(s.name)}"></i>${esc(s.name)} ${Math.round(s.dur/60000)} min </small>`).join('')}</div></div>`;
+  h+=`<div class="slot" data-a="newev" data-id="${i}"><b>${hr(i)}</b><div>${ev.map(e=>`<span class="ev" data-a="editev" data-id="${e.id}">${esc(e.t)}</span>`).join('')}${dots.map(s=>`<small><i class="dot" style="background:${color(s.name)}"></i>${esc(s.name)} ${Math.round(s.dur/60000)} min </small>`).join('')}</div></div>`;
  }
  return h;
 }
@@ -165,8 +165,8 @@ const ask=(q,v='')=>{const r=prompt(q,v);return r===null?null:r.trim()};
 const A={
  page:id=>page=id,filter:id=>filter=id,view:id=>view=id,pick:id=>day=id,
  prev:()=>move(-1),next:()=>move(1),
- newev:i=>{const t=ask('Activity at '+hr(+i));if(t)S.ev.push({id:uid(),d:day,h:+i,t,len:+ask('Duration (hours)','1')||1})},
- editev:id=>{const e=find(id),t=ask('Activity (leave empty to delete)',e.t);if(t===null)return;if(!t)return S.ev=S.ev.filter(x=>x!==e);e.t=t;e.len=+ask('Duration (hours)',e.len)||e.len;const h=parseInt(ask('Move to hour (0-23)',(e.h+6)%24));if(h>=0&&h<24)e.h=(h+18)%24},
+ newev:i=>{const t=ask('Activity at '+hr(+i));if(t)S.ev.push({id:uid(),d:day,h:+i,t,len:1})},
+ editev:id=>{const e=find(id),t=ask('Activity (leave empty to delete)',e.t);if(t===null)return;if(!t)return S.ev=S.ev.filter(x=>x!==e);e.t=t;const h=parseInt(ask('Move to hour (0-23)',(e.h+6)%24));if(h>=0&&h<24)e.h=(h+18)%24},
  newtodo:()=>{const t=ask('New to-do');if(t)S.todo.push({id:uid(),t,d:day})},
  newhabit:()=>{const t=ask('Tracker name');if(t)S.habit.push({id:uid(),t,target:Math.max(1,+ask('Daily target (1 = just a checkbox)','1')||1)})},
  newtask:()=>{const t=$('tt').value.trim();if(t)S.task.push({id:uid(),t,cat:$('tc').value.trim()||'General',pri:$('tp').value,due:$('td').value})},
